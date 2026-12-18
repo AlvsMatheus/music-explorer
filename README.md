@@ -10,13 +10,11 @@ It demonstrates the use of modern React practices including:
 - Context API for state management
 - API integration
 - Responsive UI with Tailwind CSS
-- Basic unit testing with Vitest and React Testing Library
 
-The application contains three main pages:
+The application opens directly on the Explorer and contains two main pages:
 
-1. Login Page  
-2. Main Page (Explorer with Search)  
-3. Detail Page  
+1. Main Page (Explorer with Search)
+2. Detail Page
 
 
 ##  Technologies Used
@@ -25,23 +23,9 @@ The application contains three main pages:
 - React Router DOM
 - Context API
 - Tailwind CSS
-- Vitest (not working)
+- Vitest
 - React Testing Library
 - Public REST API (iTunes Search API)
-
-
-##  Login Page
-
-
-- Phone number input field
-- Validation rules:
-  - Required field
-  - Must start with `+254`
-  - Mock validation (only accepts a specific number)
-- Displays error messages
-- On success:
-  - Saves login state to `localStorage`
-  - Redirects to the Main Page
 
 
 ##  Main Page (Explorer)
@@ -75,9 +59,6 @@ The application contains three main pages:
 - Debouncing is implemented to prevent excessive API calls.
 - Components are modular and separated by responsibility.
 
+## Testing
 
-##  Testing
-
-At least one unit test is included:
-
-Unfortunately, I wasn't able to complete the testing requirements within the project's timeframe. I focused on ensuring the core functionality is solid, but I regret not being able to include the full test suite.
+Run `npm test -- --run` to verify that the Explorer opens without signing in from both `/` and `/explorer`.

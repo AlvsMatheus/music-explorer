@@ -1,24 +1,22 @@
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { Link, useLocation, useParams } from "react-router-dom";
+import PreviewPlayer from "../components/explorer/PreviewPlayer";
+import Explorer from "./Explorer";
 
-const Details = () => {
-  const { id } = useParams();
-
+const TrackDetails = ({ id, fromExplorer }) => {
   const [track, setTrack] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const navigate = useNavigate();
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchTrack = async () => {
       try {
-        setLoading(true);
-        setError("");
-
-        const res = await fetch(`https://itunes.apple.com/lookup?id=${id}`);
+        const res = await fetch(`https://itunes.apple.com/lookup?id=${id}`, { signal: controller.signal });
+        if (!res.ok) throw new Error("Track lookup failed");
 
         const data = await res.json();
+        if (controller.signal.aborted) return;
 
         if (!data.results.length) {
           setError("Track not found");
@@ -37,29 +35,46 @@ const Details = () => {
           cover: item.artworkUrl100.replace("100x100", "600x600"),
           preview: item.previewUrl,
         });
-      } catch { 
-        setError("Failed to load track");
+      } catch {
+        if (!controller.signal.aborted) setError("Failed to load track");
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
     fetchTrack();
+    return () => controller.abort();
   }, [id]);
+
+  useLayoutEffect(() => {
+    if (!loading) window.scrollTo(0, 0);
+  }, [loading]);
+
+  useEffect(() => {
+    if (!loading) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [loading]);
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-white">
-        Loading...
-      </div>
+      <>
+        {fromExplorer && <div inert><Explorer /></div>}
+        <div role="status" className="track-loading fixed inset-0 z-50 grid place-content-center justify-items-center gap-4 bg-[#110e17]/70 text-sm font-medium text-white backdrop-blur-xl">
+          <span aria-hidden="true" className="size-10 rounded-full border-2 border-violet-200/30 border-t-violet-200 motion-safe:animate-spin" />
+          Loading...
+        </div>
+      </>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-red-400">
-        {error}
-      </div>
+      <main className="screen-reveal grid min-h-screen place-content-center justify-items-center gap-4 bg-[#110e17] p-6 text-center">
+        <p role="alert" className="text-red-400">{error}</p>
+        <Link to="/explorer" className="text-violet-200 underline">Back to Explorer</Link>
+      </main>
     );
   }
 
@@ -67,73 +82,69 @@ const Details = () => {
   const seconds = Math.floor((track.duration % 60000) / 1000);
 
   return (
-    <main className="relative flex justify-center items-center min-h-screen w-full text-white md:p-15 overflow-hidden">
+    <main className="track-details relative isolate min-h-screen overflow-hidden bg-[#110e17] text-white">
       <div
-        className="absolute inset-0 bg-cover bg-center scale-110 blur-3xl"
-        style={{
-          backgroundImage: `url(${track.cover})`,
-        }}
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 -z-20 h-[75vh] scale-110 bg-cover bg-center opacity-40 blur-3xl"
+        style={{ backgroundImage: `url(${track.cover})` }}
       />
-      <div className="absolute inset-0 bg-black/70" />
-      <div className="flex flex-col md:flex-row gap-12 items-center md:items-start h-full">
-        <section className="relative flex flex-col gap-5 md:gap-10">
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-b from-[#110e17]/30 to-[#110e17] to-85%" />
+
+      <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8 md:py-12">
+        <Link
+          to="/explorer"
+          className="mb-6 inline-flex min-h-11 items-center gap-2 rounded-full border border-white/15 bg-black/25 px-4 text-sm font-medium text-white transition hover:bg-white/15 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-300 md:mb-10"
+        >
+          <span aria-hidden="true">←</span>
+          Back to Explorer
+        </Link>
+
+        <article className="grid w-full min-w-0 items-center gap-7 md:grid-cols-2 md:gap-10 lg:gap-16">
           <img
             src={track.cover}
             alt={track.title}
-            className="md:h-100 lg:h-180 lg:w-160 rounded-b-[60px] md:rounded-2xl shadow-lg ring-1 ring-white/10"
+            width={600}
+            height={600}
+            className="screen-reveal mx-auto aspect-square w-full max-w-80 rounded-3xl object-cover shadow-2xl ring-1 ring-white/10 md:max-w-none"
           />
 
-          <button
-            className="hidden md:block w-[30%] text-1xl rounded-full p-4 bg-white/10 backdrop-blur-md text-white border-white/40 hover:cursor-pointer"
-            onClick={() => navigate(`/explorer`)}
-          >
-            Back to Explorer
-          </button>
-          <button
-            className="absolute top-3 right-3 md:hidden text-sm font-bold rounded-full p-4 bg-black/60 backdrop-blur-md text-white border-white/40 hover:cursor-pointer"
-            onClick={() => navigate(`/explorer`)}
-          >
-            Back to Explorer
-          </button>
-        </section>
+          <div className="min-w-0 text-center wrap-anywhere md:text-left">
+            <div className="screen-reveal [--reveal-delay:90ms]">
+              <h1 className="text-3xl leading-tight font-bold tracking-tight sm:text-4xl lg:text-6xl">{track.title}</h1>
+              <p className="mt-2 text-lg font-medium text-white/70 sm:text-xl">{track.artist}</p>
+            </div>
 
-        <div className="relative z-10 flex flex-col justify-center h-full gap-20 md:gap-15 lg:gap-20 text-center md:text-left">
-          <div className="flex flex-col gap-5">
-            <h1 className="text-4xl lg:text-7xl font-bold">{track.title}</h1>
-            <h2 className="text-xl lg:text-3xl text-white/70">
-              {track.artist}
-            </h2>
+            <dl className="screen-reveal mx-auto my-6 w-full max-w-md divide-y divide-white/10 border-y border-white/10 text-sm [--reveal-delay:160ms] md:mx-0 md:my-8">
+              <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-4 py-2.5 text-left">
+                <dt className="text-white/65">Album</dt>
+                <dd className="text-right font-medium">{track.album}</dd>
+              </div>
+              <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-4 py-2.5 text-left">
+                <dt className="text-white/65">Genre</dt>
+                <dd className="text-right font-medium">{track.genre}</dd>
+              </div>
+              <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-4 py-2.5 text-left">
+                <dt className="text-white/65">Duration</dt>
+                <dd className="text-right font-medium tabular-nums">
+                  {minutes}:{seconds.toString().padStart(2, "0")}
+                </dd>
+              </div>
+            </dl>
+
+            {track.preview && (
+              <div className="screen-reveal [--reveal-delay:230ms]">
+                <PreviewPlayer src={track.preview} />
+              </div>
+            )}
           </div>
-
-          <div className="flex flex-col gap-10 md:gap-0 lg:gap-10">
-            <p className="text-xl lg:text-2xl">
-              <strong>Album:</strong> {track.album}
-            </p>
-            <p className="text-xl lg:text-2xl">
-              <strong>Genre:</strong> {track.genre}
-            </p>
-            <p className="text-xl lg:text-2xl">
-              <strong>Duration:</strong> {minutes}:
-              {seconds.toString().padStart(2, "0")}
-            </p>
-          </div>
-
-          {track.preview && (
-            <aside className="flex flex-col gap-2">
-              <p className="text-xl lg:text-2xl text-white/70">
-                Want to try this song?
-              </p>
-              <audio
-                controls
-                src={track.preview}
-                className="mt-4 h-12 md:w-70 lg:w-100"
-              />
-            </aside>
-          )}
-        </div>
+        </article>
       </div>
     </main>
   );
 };
 
-export default Details;
+export default function Details() {
+  const { id } = useParams();
+  const { state } = useLocation();
+  return <TrackDetails key={id} id={id} fromExplorer={state?.fromExplorer} />;
+}

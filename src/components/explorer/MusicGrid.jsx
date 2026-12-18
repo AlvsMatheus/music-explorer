@@ -15,31 +15,32 @@ const MusicGrid = ({tracks, loading, onSelect}) => {
         </div>
       ))
     : tracks.map(track => (
-        <div
+        <button
+          type="button"
           key={track.id}
           className="
             bg-white/10 backdrop-blur-md
-            rounded-2xl p-4
+            rounded-2xl p-4 text-left
             hover:scale-105 hover:bg-white/20
             transition duration-300
-            cursor-pointer
+            cursor-pointer focus-visible:outline-2 focus-visible:outline-violet-300
           "
           onClick={() => onSelect(track.id)}
         >
           <img
             src={track.cover}
-            alt={track.title}
+            alt=""
             className="rounded-xl mb-4 w-full aspect-square object-cover"
           />
 
-          <h3 className="text-white font-semibold truncate">
+          <span className="block truncate font-semibold text-white">
             {track.title}
-          </h3>
+          </span>
 
-          <p className="text-white/60 text-sm">
+          <span className="block text-sm text-white/60">
             {track.artist}
-          </p>
-        </div>
+          </span>
+        </button>
       ))}
 </section>
   )

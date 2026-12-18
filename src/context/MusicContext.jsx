@@ -1,6 +1,5 @@
-import { createContext, useContext, useEffect, useState } from "react";
-
-const MusicContext = createContext();
+import { useEffect, useState } from "react";
+import { MusicContext } from "./useMusic";
 
 export const MusicProvider = ({ children }) => {
   const [tracks, setTracks] = useState([]);
@@ -70,5 +69,3 @@ export const MusicProvider = ({ children }) => {
     </MusicContext.Provider>
   );
 };
-
-export const useMusic = () => useContext(MusicContext);
